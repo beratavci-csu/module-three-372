@@ -11,6 +11,9 @@ import javafx.stage.Stage;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Random;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 
 public class MyGUI extends Application {
     private Label dateLabel;
@@ -67,16 +70,30 @@ public class MyGUI extends Application {
 
         BorderPane root = new BorderPane();
         root.setTop(topContainer);
-        //root.setCenter(new Label("Main Content Area"));
         Scene scene = new Scene(root, 600, 600);
 
         //actions
-        exitItem.setOnAction(e -> applicationStage.close());
-
         dateItem.setOnAction(e -> {
             LocalDateTime now = LocalDateTime.now();
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yyyy hh:mm:ss a");
             dateField.setText(now.format(formatter));
+        });
+
+        fileItem.setOnAction(e -> {
+            if (dateField.getText().isEmpty()) { return; }
+            try (PrintWriter writer = new PrintWriter(new FileWriter("log.txt", true))) {
+                writer.println(dateField.getText());
+
+                Alert alert = new Alert(AlertType.INFORMATION);
+                alert.setHeaderText(null);
+                alert.setContentText("Saved to log.txt");
+                alert.showAndWait();
+            } catch (IOException ex) {
+                Alert alert = new Alert(AlertType.ERROR);
+                alert.setHeaderText(null);
+                alert.setContentText("Could not write to log.txt: " + ex.getMessage());
+                alert.showAndWait();
+            }
         });
 
         colorItem.setOnAction(new EventHandler<ActionEvent>() {
@@ -90,7 +107,7 @@ public class MyGUI extends Application {
                         new BackgroundFill(randomGreen, CornerRadii.EMPTY, Insets.EMPTY)));
             }
         });
-
+        exitItem.setOnAction(e -> applicationStage.close());
 
         applicationStage.setScene(scene);
         applicationStage.setTitle("Module 3: Critical Thinking"); // Set window's title
