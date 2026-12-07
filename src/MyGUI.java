@@ -1,6 +1,4 @@
 import javafx.application.Application;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -8,112 +6,114 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Random;
+
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Random;
 
 public class MyGUI extends Application {
-    private Label dateLabel;
+    private BorderPane root;
     private TextField dateField;
-
+    private TextField colorField;
+    private Color randomGreen;
 
     @Override
     public void start(Stage applicationStage) {
+        //Gridpane
+        GridPane gridPane = new GridPane();
+        gridPane.setPadding(new Insets(10));
+        gridPane.setHgap(20);
+        gridPane.setVgap(20);
 
-        GridPane gridPane = null;
-        gridPane = new GridPane();
-
-        gridPane.setPadding(new Insets(10, 10, 10, 10));
-        gridPane.setHgap(10);
-        gridPane.setVgap(10);
-
-
-        dateLabel = new Label("Date:");
+        Label dateLabel = new Label("Date:");
+        Label colorLabel = new Label("Color:");
 
         dateField = new TextField();
         dateField.setPrefColumnCount(30);
         dateField.setEditable(false);
 
+        colorField = new TextField();
+        colorField.setPrefColumnCount(15);
+        colorField.setEditable(false);
+
+        double hue = 90 + new Random().nextDouble() * 60;
+        randomGreen = Color.hsb(hue, 0.6, 0.85);
 
         gridPane.add(dateLabel, 0, 0);
         gridPane.add(dateField, 1, 0);
+        gridPane.add(colorLabel, 0, 1);
+        gridPane.add(colorField, 1, 1);
 
-
-
-        MenuBar menuBar = new MenuBar();
-        Menu fileMenu = new Menu("Menu");
+        // Menu items
         MenuItem dateItem = new MenuItem("Today's Date");
         MenuItem fileItem = new MenuItem("Write to File");
-        MenuItem exitItem = new MenuItem("Exit");
         MenuItem colorItem = new MenuItem("Random Color");
+        MenuItem exitItem = new MenuItem("Exit");
 
+        Menu fileMenu = new Menu("Menu");
+        fileMenu.getItems().addAll(dateItem, fileItem, colorItem, exitItem);
+        MenuBar menuBar = new MenuBar(fileMenu);
 
-
-
-
-
-
-        fileMenu.getItems().add(dateItem);
-        fileMenu.getItems().add(fileItem);
-        fileMenu.getItems().add(colorItem);
-        fileMenu.getItems().add(exitItem);
-        menuBar.getMenus().add(fileMenu);
-
-
-
-
-        VBox topContainer = new VBox(menuBar, gridPane);
-
-
-        BorderPane root = new BorderPane();
-        root.setTop(topContainer);
-        Scene scene = new Scene(root, 600, 600);
-
-        //actions
-        dateItem.setOnAction(e -> {
-            LocalDateTime now = LocalDateTime.now();
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yyyy hh:mm:ss a");
-            dateField.setText(now.format(formatter));
-        });
-
-        fileItem.setOnAction(e -> {
-            if (dateField.getText().isEmpty()) { return; }
-            try (PrintWriter writer = new PrintWriter(new FileWriter("log.txt", true))) {
-                writer.println(dateField.getText());
-
-                Alert alert = new Alert(AlertType.INFORMATION);
-                alert.setHeaderText(null);
-                alert.setContentText("Saved to log.txt");
-                alert.showAndWait();
-            } catch (IOException ex) {
-                Alert alert = new Alert(AlertType.ERROR);
-                alert.setHeaderText(null);
-                alert.setContentText("Could not write to log.txt: " + ex.getMessage());
-                alert.showAndWait();
-            }
-        });
-
-        colorItem.setOnAction(new EventHandler<ActionEvent>() {
-            @Override
-            public void handle(ActionEvent event) {
-                Random rand = new Random();
-                double hue = 90 + rand.nextDouble() * 60;
-                Color randomGreen = Color.hsb(hue, 0.6, 0.85);
-
-                root.setBackground(new Background(
-                        new BackgroundFill(randomGreen, CornerRadii.EMPTY, Insets.EMPTY)));
-            }
-        });
+        // Menu actions
+        dateItem.setOnAction(e -> showDate());
+        fileItem.setOnAction(e -> writeFile());
+        colorItem.setOnAction(e -> changeColor());
         exitItem.setOnAction(e -> applicationStage.close());
 
-        applicationStage.setScene(scene);
-        applicationStage.setTitle("Module 3: Critical Thinking"); // Set window's title
+        // Window
+        root = new BorderPane();
+        root.setTop(menuBar);
+        root.setCenter(gridPane);
+
+        applicationStage.setScene(new Scene(root, 500, 300));
+        applicationStage.setTitle("Module 3: Critical Thinking");
         applicationStage.show();
     }
-    public static void main(String [] args) {
-        launch(args); // Launch application
+
+    // date
+    private void showDate() {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yyyy hh:mm:ss a");
+        dateField.setText(LocalDateTime.now().format(formatter));
+    }
+
+    // write to log
+    private void writeFile() {
+        if (dateField.getText().isEmpty()) {
+            showAlerts(AlertType.WARNING, "Nothing to save yet!");
+            return;
+        }
+        try (PrintWriter writer = new PrintWriter(new FileWriter("log.txt", true))) {
+            writer.println(dateField.getText());
+            showAlerts(AlertType.INFORMATION, "Saved!");
+        } catch (IOException ex) {
+            showAlerts(AlertType.ERROR, "COULD NOT WRITE!: " + ex.getMessage());
+        }
+    }
+
+    // Random green
+    private void changeColor() {
+        String hex = String.format("#%02X%02X%02X",
+                (int) (randomGreen.getRed() * 255),
+                (int) (randomGreen.getGreen() * 255),
+                (int) (randomGreen.getBlue() * 255));
+        colorField.setText(hex);
+
+        root.setBackground(new Background(
+                new BackgroundFill(randomGreen, CornerRadii.EMPTY, Insets.EMPTY)));
+    }
+
+    // Alert
+    private void showAlerts(AlertType type, String message) {
+        Alert alert = new Alert(type);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
     }
 }
